@@ -223,3 +223,22 @@ tbody tr:hover { background: var(--side); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.room {
+  padding: 1.15rem 0 1.35rem; border-top: 2px solid var(--accent);
+}
+.room + .room { margin-top: 1.5rem; }
+.room .work-head { align-items: center; margin-bottom: .6rem; }
+.room h4 { margin: 1rem 0 .35rem; font-size: .95rem; }
+.room .metrics { margin: .2rem 0 .6rem; }
+.room .side .button { margin-top: .6rem; }
+.choice-list {
+  display: grid; gap: .3rem; max-height: 20rem; overflow: auto;
+  padding: .55rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper);
+}
+.choice {
+  display: grid; grid-template-columns: auto minmax(4.5rem, auto) minmax(0, 1fr);
+  align-items: center; gap: .55rem; font-weight: 500; padding: .2rem .1rem;
+}
+.choice strong { font-weight: 680; }
+.choice .muted { font-size: .82rem; overflow-wrap: anywhere; }

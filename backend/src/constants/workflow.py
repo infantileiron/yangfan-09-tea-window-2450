@@ -17,3 +17,11 @@ class Stage(str, Enum):
 class Decision(str, Enum):
     APPROVE = "approve"
     HOLD = "hold"
+
+
+class Room(str, Enum):
+    FIRST = "first"
+    SECOND = "second"
+
+
+ROOM_LABELS = {Room.FIRST.value: "第一试样室", Room.SECOND.value: "第二试样室"}

@@ -14,6 +14,7 @@
     "datasets": "杯评试样册",
     "runs": "口感窗口试算",
     "results": "复配与补评单",
+    "schedule": "补评排班",
     "handoff": "杯评班次交接",
     "input": "导入盲评配方",
     "action": "筛选下一轮打样"
@@ -28,7 +29,8 @@
     "13:30 使用 1.30 倍富集门槛筛选配方，留意历史支持的对数差。",
     "13:40 翻看 YH-P02 和 YH-P07，确认历史支持偏低时优先补做盲评。",
     "13:50 导出复配与补评单，将 YH-P01 和偏离口感区的 YH-P03 分到不同席位。",
-    "14:00 交给下轮主持人依清单设立盲码和回收杯评表。"
+    "14:00 交给下轮主持人依清单设立盲码和回收杯评表。",
+    "14:10 两间试样室各报历史支持不足的候选与空席，按标准化后的三项工艺尽量多覆盖空白领样。"
   ],
   "columns": [
     {"key": "sample_id", "label": "盲样编号", "type": "text"},
@@ -59,6 +61,22 @@
     {"key": "reason", "label": "安排依据"}
   ],
   "chart": {"key": "enrichment", "label": "目标口感富集倍数"},
+  "schedule": {
+    "title": "补评排班",
+    "subtitle": "两间试样室同时补评同一茶批，只排历史支持不足的配方",
+    "note": "按标准化后的三项工艺尽量多覆盖空白，重叠的空白只算一回。同工艺换盲码只排一次，每间只领本室报过的杯。",
+    "rooms": [
+      {"key": "first", "label": "第一试样室"},
+      {"key": "second", "label": "第二试样室"}
+    ],
+    "claim_columns": [
+      {"key": "sample_id", "label": "盲样编号"},
+      {"key": "process", "label": "三项工艺（g/L·分钟·°C）"},
+      {"key": "cell", "label": "标准化工艺格"},
+      {"key": "support_delta_log", "label": "对数支持差"},
+      {"key": "adds_blank", "label": "新增空白"}
+    ]
+  },
   "theme": {"display": "Baskervville", "body": "Noto Serif SC", "hue": 112, "chroma": 0.11, "dark": false, "layout": "ledger"},
   "provenance": "固定随机种子 119027，16 天每组 12 个已杯评试样和 8 个后续候选。目标口感在合成配方空间中局部集中，演示数据只用于盲评流程。"
 }

@@ -37,3 +37,25 @@ def review_view(review):
 
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}
+
+
+def report_view(report):
+    return {
+        "id": report.id, "room": report.room, "seats": report.seats,
+        "candidates": report.candidates, "reporter": report.reporter, "created_at": utc(report.created_at),
+    }
+
+
+def claim_view(claim):
+    return {
+        "id": claim.id, "room": claim.room, "sample_id": claim.sample_id, "process": claim.process,
+        "conditions": claim.conditions, "cell": claim.cell, "support_delta_log": claim.support_delta_log,
+        "adds_blank": claim.adds_blank, "claimed_by": claim.claimed_by, "created_at": utc(claim.created_at),
+    }
+
+
+def schedule_view(schedule, reports, claims):
+    return {
+        "id": schedule.id, "run_id": schedule.run_id, "actor": schedule.actor,
+        "created_at": utc(schedule.created_at), "reports": reports, "claims": claims,
+    }

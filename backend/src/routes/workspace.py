@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 
 from src.business.profile import PROFILE
 from src.controllers import workspace
-from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.routes.dependencies import analyst, current_account, planner, reviewer
+from src.schemas.requests import Import, ReviewRequest, RunRequest, ScheduleClaimRequest, ScheduleReportRequest
+from src.services import audit, datasets, exports, reviews, runs, scheduling
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -50,3 +50,22 @@ def review_run(run_id: str, body: ReviewRequest, account=Depends(reviewer)):
 
 router.add_api_route("/reviews", reviews.list_reviews, methods=["GET"])
 router.add_api_route("/audit", audit.recent, methods=["GET"])
+
+
+@router.post("/runs/{run_id}/schedule", status_code=201)
+def open_schedule(run_id: str, account=Depends(planner)):
+    return scheduling.open_for(run_id, account.email)
+
+
+router.add_api_route("/runs/{run_id}/schedule", scheduling.detail, methods=["GET"])
+router.add_api_route("/runs/{run_id}/schedule.csv", exports.schedule_download, methods=["GET"])
+
+
+@router.post("/runs/{run_id}/schedule/report", status_code=201)
+def report_schedule(run_id: str, body: ScheduleReportRequest, account=Depends(planner)):
+    return scheduling.report(run_id, body, account.email)
+
+
+@router.post("/runs/{run_id}/schedule/claim", status_code=201)
+def claim_schedule(run_id: str, body: ScheduleClaimRequest, account=Depends(planner)):
+    return scheduling.claim(run_id, body, account.email)

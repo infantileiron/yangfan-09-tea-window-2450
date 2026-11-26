@@ -6,6 +6,9 @@ export const auditActions = {
   run_queued: '提交计算',
   run_succeeded: '完成计算',
   run_failed: '计算失败',
+  schedule_opened: '开排补评',
+  schedule_reported: '报候选空席',
+  schedule_claimed: '领取盲样',
   review_approve: '签发交接',
   review_hold: '暂缓交接',
 };

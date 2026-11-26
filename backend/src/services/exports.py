@@ -4,8 +4,10 @@ from fastapi.responses import FileResponse, Response
 from src.business.profile import PROFILE
 from src.config.settings import ARTIFACTS, Session
 from src.constants.workflow import Decision
-from src.services import reviews, runs
+from src.services import reviews, runs, scheduling
 from src.utils.csv_data import render_csv
+
+SCHEDULE_COLUMNS = ("room_label", "room", "status", "sample_id", "process", "cell", "support_delta_log")
 
 
 def result_keys():
@@ -40,3 +42,37 @@ def signed_download(run_id):
             media_type="text/csv",
             headers={"Content-Disposition": f'attachment; filename="{run_id}-handoff.csv"'},
         )
+
+
+def schedule_download(run_id):
+    board = scheduling.detail(run_id)
+    rows = []
+    for room in board["rooms"]:
+        for claim in room["claims"]:
+            rows.append({
+                "room_label": room["label"],
+                "room": room["room"],
+                "status": "已排定",
+                "sample_id": claim["sample_id"],
+                "process": claim["process"],
+                "cell": "/".join(str(value) for value in claim["cell"]),
+                "support_delta_log": claim["support_delta_log"],
+            })
+        for item in room["drawable"]:
+            rows.append({
+                "room_label": room["label"],
+                "room": room["room"],
+                "status": "可领",
+                "sample_id": item["sample_id"],
+                "process": item["process"],
+                "cell": "/".join(str(value) for value in item["cell"]),
+                "support_delta_log": item["support_delta_log"],
+            })
+    if not rows:
+        raise HTTPException(409, "还没有领到杯，暂无可导出的排班结果。")
+    contents = render_csv(rows, SCHEDULE_COLUMNS, protect=True)
+    return Response(
+        "\ufeff" + contents,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{run_id}-schedule.csv"'},
+    )

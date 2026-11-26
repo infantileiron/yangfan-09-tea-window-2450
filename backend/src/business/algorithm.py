@@ -1,7 +1,24 @@
 """Recommend repeat blends only in supported regions with favorable sensory enrichment."""
 
-from .density_window import fit_window
+import math
+
+from .density_window import BANDWIDTH, fit_window
 from .recipe_data import partition
+from .scheduling import ELIGIBLE
+
+
+def standardise(window, recipes):
+    return window.scale.transform([recipe.conditions for recipe in recipes])
+
+
+def cell_of(point) -> tuple[int, int, int]:
+    """Grid cell of a standardised process triple; the side is one kernel bandwidth."""
+    return tuple(math.floor(float(value) / BANDWIDTH) for value in point)
+
+
+def process_key(conditions) -> str:
+    """One canonical key per process, so a blind-code alias never occupies a second seat."""
+    return ",".join(repr(float(value)) for value in conditions)
 
 
 def analyze(rows: list[dict], parameter: float) -> dict:
@@ -10,12 +27,16 @@ def analyze(rows: list[dict], parameter: float) -> dict:
     train, calibration, candidates = partition(rows)
     window = fit_window(train, calibration)
     support, enrichment = window.score(candidates)
+    tasted_cells = {
+        cell_of(point) for point in standardise(window, train + calibration)
+    }
+    points = standardise(window, candidates)
     result_rows = []
 
-    for recipe, log_support, ratio in zip(candidates, support, enrichment):
+    for recipe, point, log_support, ratio in zip(candidates, points, support, enrichment):
         gap = float(log_support) - window.support_floor
         if gap < 0:
-            disposition = "补做杯评"
+            disposition = ELIGIBLE
             reason = "历史配方覆盖偏低，先获得盲评证据"
         elif ratio >= parameter:
             disposition = "优先复配"
@@ -24,6 +45,7 @@ def analyze(rows: list[dict], parameter: float) -> dict:
             disposition = "留作对照"
             reason = "已有同区历史，附近目标口感富集未达门槛"
         dose, steep, temp = recipe.conditions
+        cell = cell_of(point)
         result_rows.append({
             "sample_id": recipe.sample_id,
             "dose_g_l": dose,
@@ -33,6 +55,10 @@ def analyze(rows: list[dict], parameter: float) -> dict:
             "enrichment": round(float(ratio), 3),
             "disposition": disposition,
             "reason": reason,
+            "process": process_key(recipe.conditions),
+            "standardised": [round(float(value), 4) for value in point],
+            "cell": list(cell),
+            "blank": cell not in tasted_cells,
         })
     order = {"优先复配": 0, "补做杯评": 1, "留作对照": 2}
     result_rows.sort(key=lambda row: (
@@ -44,6 +70,11 @@ def analyze(rows: list[dict], parameter: float) -> dict:
         outcome: sum(row["disposition"] == outcome for row in result_rows)
         for outcome in order
     }
+    eligible_blanks = {
+        tuple(row["cell"])
+        for row in result_rows
+        if row["disposition"] == ELIGIBLE and row["blank"]
+    }
     favorable_count = sum(recipe.favorable for recipe in train)
     return {
         "summary": f"{len(result_rows)} 个待打样配方中，{counts['优先复配']} 个优先复配，{counts['补做杯评']} 个补做杯评，{counts['留作对照']} 个留作对照。",
@@ -53,12 +84,14 @@ def analyze(rows: list[dict], parameter: float) -> dict:
             {"label": "近期校准记录", "value": len(calibration)},
             {"label": "对数支持下限", "value": round(window.support_floor, 3)},
             {"label": "优先复配配方", "value": counts["优先复配"]},
+            {"label": "补评空白工艺区", "value": len(eligible_blanks)},
         ],
         "rows": result_rows,
         "notes": [
             "支持度为全体较早试样的三维核密度，展示值是对数密度与近期杯评第 10 百分位之差。负值优先补杯评。",
             "富集倍数为目标口感试样的密度除以全部试样密度，使用同一组标准化参数与高斯带宽 0.48。",
             "富集度描述口感结论在相邻历史配方中的相对集中程度，远离已测条件时优先采用支持度判断。",
+            "补评空白把标准化后的三项工艺划成边长 0.48 的网格，格内没有任何已杯评试样即为空白。",
             "杯评负责人根据排序占用下一轮盲评席位，按评审记录决定是否收录配方。",
         ],
     }
