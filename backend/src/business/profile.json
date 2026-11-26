@@ -1,0 +1,64 @@
+{
+  "title": "月壶试茶 · 冷萃杯评打样窗口",
+  "subtitle": "把下一轮盲试席位留给高把握复配和历史覆盖较弱的配方",
+  "team": "月壶试茶的 7 人杯评组维护两间试样室。当前轮次对比 YH-L03 同一茶批的投茶量、冷浸时间和入壶水温。",
+  "workflow": "评审员按盲样码给出目标口感结论，记录员在揭码后与三项工艺字段合并。负责人拿散点图和各自试样笔记决定下一轮打样。",
+  "pain_points": [
+    "单看最受欢迎的一杯，容易漏掉同一片区域已有未通过的配方。",
+    "投茶量、分钟和温度的单位不同，直接用数值距离会让冷浸时间控制邻域。",
+    "偏离历史试样的配方缺少证据，往往和已有相邻杯评的配方争点同一类席位。"
+  ],
+  "upstream": "同一茶批的盲样编号、配方记录和揭码后的杯评结论",
+  "downstream": "下一轮杯评主持人分配复配、补评和对照席位，登记员保管杯评清单",
+  "labels": {
+    "datasets": "杯评试样册",
+    "runs": "口感窗口试算",
+    "results": "复配与补评单",
+    "handoff": "杯评班次交接",
+    "input": "导入盲评配方",
+    "action": "筛选下一轮打样"
+  },
+  "algorithm": "标准化高斯核密度与支持度门槛",
+  "method": "投茶量、冷浸时长和入壶水温按较早 75% 日期的试样标准化。以相同带宽 0.48 的高斯核分别拟合全部试样 p(x) 和目标口感试样 p(x|目标)。支持度取 log p(x) 并减去最近日期全部已杯评密度的第 10 百分位。富集度为密度比 p(x|目标)/p(x)。先筛支持度，负值分去补杯评；其余富集达门槛进复配，低于门槛留对照。按日期独立保留校准数据，待打样无杯评标签且只用于预测。数据日期、样本数或特征变异不足时给出修正提示。",
+  "seed_name": "YH-L03_20261125_盲样支领表.csv",
+  "scenario": [
+    "13:00 对清 YH-L03 最近 16 天的 192 条揭码结果，选定 8 个待打样码。",
+    "13:10 试样员录入 YH-P01 的 18 g/L、480 分钟和 7°C。",
+    "13:20 导入 YH-L03_20261125_盲样支领表.csv，现有杯评结论只填在历史记录。",
+    "13:30 使用 1.30 倍富集门槛筛选配方，留意历史支持的对数差。",
+    "13:40 翻看 YH-P02 和 YH-P07，确认历史支持偏低时优先补做盲评。",
+    "13:50 导出复配与补评单，将 YH-P01 和偏离口感区的 YH-P03 分到不同席位。",
+    "14:00 交给下轮主持人依清单设立盲码和回收杯评表。"
+  ],
+  "columns": [
+    {"key": "sample_id", "label": "盲样编号", "type": "text"},
+    {"key": "cup_day", "label": "杯评日期", "type": "text"},
+    {"key": "cup_stage", "label": "杯评进度", "type": "text", "choices": ["已杯评", "待打样"]},
+    {"key": "dose_g_l", "label": "投茶量（g/L）", "type": "number", "min": 5, "max": 40},
+    {"key": "steep_min", "label": "冷浸（分钟）", "type": "number", "min": 120, "max": 960},
+    {"key": "water_c", "label": "入壶水温（°C）", "type": "number", "min": 1, "max": 16},
+    {"key": "sensory_verdict", "label": "盲评结论", "type": "text", "optional": true, "choices": ["纳入口感窗口", "偏离口感窗口"]}
+  ],
+  "parameter": {
+    "key": "enrichment_floor",
+    "label": "目标口感富集门槛（倍）",
+    "default": 1.3,
+    "min": 1.0,
+    "max": 2.5,
+    "step": 0.05,
+    "description": "富集门槛只影响历史支持充足的候选，支持不足者先补杯评。"
+  },
+  "result_columns": [
+    {"key": "sample_id", "label": "盲样编号"},
+    {"key": "dose_g_l", "label": "投茶量（g/L）"},
+    {"key": "steep_min", "label": "冷浸（分钟）"},
+    {"key": "water_c", "label": "入壶水温（°C）"},
+    {"key": "support_delta_log", "label": "对数支持差"},
+    {"key": "enrichment", "label": "富集倍数"},
+    {"key": "disposition", "label": "杯评安排"},
+    {"key": "reason", "label": "安排依据"}
+  ],
+  "chart": {"key": "enrichment", "label": "目标口感富集倍数"},
+  "theme": {"display": "Baskervville", "body": "Noto Serif SC", "hue": 112, "chroma": 0.11, "dark": false, "layout": "ledger"},
+  "provenance": "固定随机种子 119027，16 天每组 12 个已杯评试样和 8 个后续候选。目标口感在合成配方空间中局部集中，演示数据只用于盲评流程。"
+}
